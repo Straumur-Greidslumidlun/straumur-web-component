@@ -20,16 +20,20 @@ jobs:
   publish:
     runs-on: ubuntu-latest
 
-    # Gate: required reviewers on the `production` environment. Also scopes the
-    # AWS secrets and the OIDC trust policy's `sub`.
-    environment: production
+    # Mirrors the npm publish: a GitHub Release (npm `latest`) goes to production
+    # (assets.straumur.is); a manual pre-release (npm `next`, the npm workflow's workflow_dispatch)
+    # and any manual or test run of this workflow go to staging (assets.staging.straumur.is).
+    # Each environment holds its own AWS role, bucket and base URL, and each role trusts only its
+    # environment (the OIDC `sub`).
+    environment: ${{ github.event.workflow_run.event == 'release' && 'production' || 'staging' }}
 
-    # Only after a successful npm publish from a Release — not a `next` pre-release.
+    # Only after a successful npm publish, from a Release or a pre-release.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event_name == 'push' ||
       (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'release')
+       (github.event.workflow_run.event == 'release' ||
+        github.event.workflow_run.event == 'workflow_dispatch'))
 
     steps:
       - uses: actions/checkout@v4
@@ -139,8 +143,9 @@ jobs:
           cat cdn-snippet.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Add the CDN snippet to the GitHub Release
-        # Only for a real release: a manual or test run must not edit a published release's notes.
-        if: github.event_name == 'workflow_run'
+        # Only for a real release: a pre-release has no GitHub Release, and a manual or test run must
+        # not edit a published release's notes.
+        if: github.event.workflow_run.event == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.pkg.outputs.version }}
