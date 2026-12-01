@@ -22,8 +22,11 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
 
-    # Gate: required reviewers on the `production` environment.
-    environment: production
+    # A GitHub Release (npm `latest`) publishes in `production`, a manual pre-release (npm `next`) in
+    # `staging`, the same split as publish-to-cdn.yml. Branch rules or reviewers on `production` then
+    # can't block a pre-release from a feature branch. npm's trusted publisher names no environment,
+    # so it accepts both; don't pin one there without changing this.
+    environment: ${{ github.event_name == 'release' && 'production' || 'staging' }}
 
     steps:
       - uses: actions/checkout@v4
