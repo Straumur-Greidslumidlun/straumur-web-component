@@ -123,18 +123,33 @@ jobs:
             echo ""
             echo "<details><summary>For the docs release note</summary>"
             echo ""
+            # Docusaurus tabs; the release note also needs the Tabs/TabItem imports below its front matter.
             echo '````markdown'
+            echo "import Tabs from '@theme/Tabs';"
+            echo "import TabItem from '@theme/TabItem';"
+            echo ""
             echo "## Installing"
+            echo ""
+            echo '<Tabs groupId="install-method">'
+            echo '  <TabItem value="npm" label="npm (recommended)" default>'
+            echo ""
+            echo "Install this version of the [straumur-web-component npm package](https://www.npmjs.com/package/straumur-web-component/v/$VERSION):"
             echo ""
             echo '```bash'
             echo "npm install straumur-web-component@^$VERSION"
             echo '```'
             echo ""
-            echo "For the script tag, load this version from the Straumur CDN with its integrity hash:"
+            echo "  </TabItem>"
+            echo '  <TabItem value="script" label="Embed script">'
+            echo ""
+            echo "Load this version from the Straumur CDN with its integrity hash:"
             echo ""
             echo '```html'
             echo "$TAG"
             echo '```'
+            echo ""
+            echo "  </TabItem>"
+            echo "</Tabs>"
             echo '````'
             echo ""
             echo "</details>"
