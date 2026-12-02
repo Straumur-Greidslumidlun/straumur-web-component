@@ -107,7 +107,8 @@ jobs:
           fi
           SRI="sha384-$(openssl dgst -sha384 -binary dist/index.js | openssl base64 -A)"
           URL="${CDN_BASE_URL%/}/libs/straumur-web-component/$VERSION/index.js"
-          TAG="<script src=\"$URL\" integrity=\"$SRI\" crossorigin=\"anonymous\"></script>"
+          # One attribute per line, so the hash doesn't scroll off in the release notes and docs.
+          TAG=$(printf '<script\n  src="%s"\n  integrity="%s"\n  crossorigin="anonymous"\n></script>' "$URL" "$SRI")
 
           # Between markers, so a re-run replaces the section instead of appending it twice.
           {
