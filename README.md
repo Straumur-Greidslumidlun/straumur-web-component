@@ -64,7 +64,7 @@ production, so a new release can't change the widget under you:
 
 ```html
 <div id="component-container"></div>
-<script src="https://unpkg.com/straumur-web-component@2.0.0"></script>
+<script src="https://unpkg.com/straumur-web-component@2.0.1"></script>
 <script>
   const checkout = new StraumurWeb.StraumurCheckout({
     environment: "test",

@@ -83,11 +83,13 @@ describe("Kortalán standalone button", () => {
     expect(card.querySelector(".straumur__kortalan-standalone-button")?.textContent).toBe("Straumur Kortalán");
   });
 
-  it("uses the design's 76px button height", () => {
-    // jsdom never applies the bundled CSS, so assert the declaration itself (Figma node 2635:3047).
+  it("is the same size as the Apple Pay button, with a row-title-sized label", () => {
+    // jsdom never applies the bundled CSS, so assert the declarations themselves.
     const buttonCss = readFileSync(join(process.cwd(), "src/features/kortalan/kortalan-standalone-button.css"), "utf8");
 
-    expect(buttonCss).toContain("height: 76px;");
+    expect(buttonCss).toContain("height: var(--apple-pay-button-height);");
+    expect(buttonCss).toContain("border-radius: var(--apple-pay-button-border-radius);");
+    expect(buttonCss).toContain("font-size: 16px;");
   });
 
   it("renders one fixed brand appearance - no theme variants, in either widget theme", () => {
