@@ -1,0 +1,45 @@
+.straumur__adyen-action-pay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--straumur__space-lg);
+  width: 100%;
+}
+
+/* Empty until Adyen renders the action into it (the QR code, or the auto-submitting redirect form). */
+.straumur__adyen-action-pay__action:empty {
+  display: none;
+}
+
+.straumur__adyen-action-pay__submit-button {
+  background: var(--straumur__color-primary);
+  border: none;
+  border-radius: var(--straumur__border-radius-s);
+  color: var(--straumur__color-on-primary);
+  cursor: pointer;
+  font-size: 16px;
+  height: 40px;
+  outline: none;
+  padding: 0 var(--straumur__space-xxlg);
+  transition: background 0.2s ease-out;
+  width: 100%;
+}
+
+.straumur__adyen-action-pay__submit-button:hover {
+  background: var(--straumur__color-primary);
+  border: 1px solid var(--straumur__color-border);
+}
+
+.straumur__adyen-action-pay__submit-button:disabled {
+  background: var(--straumur__color-gray-epsilon);
+  color: var(--straumur__color-secondary);
+  border: 1px solid var(--straumur__color-border);
+  cursor: not-allowed;
+}
+
+/* Brand mark in the row's icon slot, served by Adyen (same source Adyen's own components use). */
+.straumur__adyen-action-pay__logo {
+  display: block;
+  height: 24px;
+  width: 36px;
+  object-fit: contain;
+}

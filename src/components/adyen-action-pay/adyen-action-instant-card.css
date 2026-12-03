@@ -1,0 +1,21 @@
+/* Mirrors KortalanInstantCard's surface (padding, radius, row tokens) so the one-click cards stack evenly. */
+.straumur__adyen-action-instant-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--straumur__space-s);
+  padding: var(--straumur__space-s) var(--straumur__space-5xlg) var(--straumur__space-5xlg);
+  background: var(--straumur__color-white);
+  border-radius: var(--straumur__border-radius-lg);
+}
+
+.straumur__adyen-action-instant-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--straumur__space-s);
+  margin: 0;
+  padding: var(--straumur__space-3xlg) var(--straumur__space-s);
+  color: var(--straumur__color-text);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 24px;
+}

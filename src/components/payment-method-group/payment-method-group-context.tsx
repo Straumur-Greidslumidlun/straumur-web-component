@@ -66,6 +66,8 @@ type PaymentMethodContextType = {
   hasGooglePay: boolean;
   hasApplePay: boolean;
   hasKortalan: boolean;
+  hasAlipay: boolean;
+  hasWeChatPay: boolean;
   hasStoredPaymentMethods: boolean;
   registerSubmitHandler: (handler: SubmitHandler) => void;
   unregisterSubmitHandler: (handler: SubmitHandler) => void;
@@ -79,6 +81,8 @@ const defaultIsInitialized: Record<PaymentMethod, boolean> = {
   googlepay: false,
   applepay: false,
   kortalan: false,
+  alipay: false,
+  wechatpay: false,
 };
 
 export const PaymentMethodGroupContext = ({
@@ -90,6 +94,8 @@ export const PaymentMethodGroupContext = ({
   hasGooglePay,
   hasApplePay,
   hasKortalan,
+  hasAlipay = false,
+  hasWeChatPay = false,
   hasStoredPaymentMethods,
   onSubmitApiReady,
 }: {
@@ -101,6 +107,8 @@ export const PaymentMethodGroupContext = ({
   hasGooglePay: boolean;
   hasApplePay: boolean;
   hasKortalan: boolean;
+  hasAlipay?: boolean;
+  hasWeChatPay?: boolean;
   hasStoredPaymentMethods: boolean;
   onSubmitApiReady?: (api: SubmitApi) => void;
 }): h.JSX.Element => {
@@ -217,6 +225,8 @@ export const PaymentMethodGroupContext = ({
         hasGooglePay,
         hasApplePay,
         hasKortalan,
+        hasAlipay,
+        hasWeChatPay,
         hasStoredPaymentMethods,
         registerSubmitHandler,
         unregisterSubmitHandler,

@@ -36,6 +36,8 @@ export const LOG_EVENTS = {
   "payment.submitted": { category: "payment", fields: ["paymentMethod"] },
   "payment.response": { category: "payment", fields: ["paymentMethod", "resultCode", "hasAction", "actionType"] },
   "payment.threeDSChallengeShown": { category: "payment", fields: ["paymentMethod", "componentType"] },
+  "payment.qrCodeShown": { category: "payment", fields: ["paymentMethod"] },
+  "payment.expired": { category: "payment", fields: ["paymentMethod"] },
   "payment.detailsSubmitted": { category: "payment", fields: ["paymentMethod"] },
   "payment.timeout": { category: "payment", fields: ["paymentMethod", "stage"] },
   "payment.requestFailed": { category: "payment", fields: ["paymentMethod", "stage"] },

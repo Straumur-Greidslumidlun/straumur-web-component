@@ -5,6 +5,8 @@ import CardComponent from "./card/card-component";
 import GooglePayComponent from "./google-pay/google-pay-component";
 import ApplePayComponent from "./apple-pay/apple-pay-component";
 import KortalanComponent from "./kortalan/kortalan-component";
+import AlipayComponent from "./alipay/alipay-component";
+import WeChatPayComponent from "./wechat-pay/wechat-pay-component";
 import StoredCardContainerComponent from "./stored-card/stored-card-container-component";
 import PaymentMethodGroup from "../components/payment-method-group/payment-method-group";
 import ResultComponent from "./result-component/result-component";
@@ -20,6 +22,12 @@ interface StraumurCheckoutContainerProps {
   onSubmitApiReady?: (api: SubmitApi) => void;
 }
 
+/** Alipay / WeChat Pay availability (kept out of the positional args so existing callers are unaffected). */
+export interface ListOnlyMethods {
+  hasAlipay?: boolean;
+  hasWeChatPay?: boolean;
+}
+
 export function determineInitialState(
   hasCard: boolean,
   hasGooglePay: boolean,
@@ -27,20 +35,26 @@ export function determineInitialState(
   hasKortalan: boolean,
   storedCount: number,
   instantPayments: StraumurCheckoutConfiguration["instantPayments"],
-  openDefaultPaymentMethod?: OpenDefaultPaymentMethod
+  openDefaultPaymentMethod?: OpenDefaultPaymentMethod,
+  { hasAlipay = false, hasWeChatPay = false }: ListOnlyMethods = {}
 ): { initialPaymentMethod: PaymentMethod | null; isSolePaymentMethod: boolean } {
   const gpayInStandard = hasGooglePay && !instantPayments?.some((x) => x === "googlepay");
   const apayInStandard = hasApplePay && !instantPayments?.some((x) => x === "applepay");
   // Kortalán in instantPayments renders as its own one-click card, not a radio row, so like an instant
   // wallet it is not a standard option.
   const kortalanInStandard = hasKortalan && !instantPayments?.some((x) => x === "kortalan");
+  // Same for Alipay / WeChat Pay: in instantPayments they render as their own card.
+  const alipayInStandard = hasAlipay && !instantPayments?.some((x) => x === "alipay");
+  const weChatPayInStandard = hasWeChatPay && !instantPayments?.some((x) => x === "wechatpay");
 
   const totalOptions =
     storedCount +
     (hasCard ? 1 : 0) +
     (gpayInStandard ? 1 : 0) +
     (apayInStandard ? 1 : 0) +
-    (kortalanInStandard ? 1 : 0);
+    (kortalanInStandard ? 1 : 0) +
+    (alipayInStandard ? 1 : 0) +
+    (weChatPayInStandard ? 1 : 0);
 
   // Exactly one option: auto-select it and hide the chooser (sole mode).
   if (totalOptions === 1) {
@@ -49,6 +63,8 @@ export function determineInitialState(
     if (gpayInStandard) return { initialPaymentMethod: "googlepay", isSolePaymentMethod: true };
     if (apayInStandard) return { initialPaymentMethod: "applepay", isSolePaymentMethod: true };
     if (kortalanInStandard) return { initialPaymentMethod: "kortalan", isSolePaymentMethod: true };
+    if (alipayInStandard) return { initialPaymentMethod: "alipay", isSolePaymentMethod: true };
+    if (weChatPayInStandard) return { initialPaymentMethod: "wechatpay", isSolePaymentMethod: true };
     return { initialPaymentMethod: null, isSolePaymentMethod: false };
   }
 
@@ -82,6 +98,11 @@ function StraumurCheckoutContainer({
   const hasGooglePay = methods.some((x) => x.type === "googlepay") && isAllowed("googlepay");
   const hasApplePay = methods.some((x) => x.type === "applepay") && isAllowed("applepay");
   const hasKortalan = methods.some((x) => x.type === "kortalan") && isAllowed("kortalan");
+  const hasAlipay = methods.some((x) => x.type === "alipay") && isAllowed("alipay");
+  // Adyen lists WeChat Pay per channel: wechatpayQR (desktop QR) and/or wechatpayWeb (mobile redirect).
+  // One row either way; the component picks the variant.
+  const hasWeChatPay =
+    methods.some((x) => x.type === "wechatpayQR" || x.type === "wechatpayWeb") && isAllowed("wechatpay");
   const storedCount = isAllowed("storedcard") ? stored.length : 0;
   const hasStoredPaymentMethods = storedCount > 0;
 
@@ -92,7 +113,8 @@ function StraumurCheckoutContainer({
     hasKortalan,
     storedCount,
     configuration.instantPayments,
-    configuration.openDefaultPaymentMethod
+    configuration.openDefaultPaymentMethod,
+    { hasAlipay, hasWeChatPay }
   );
 
   // Opening "firstStoredCard" resolves to the storedcard method above; seed the specific card id
@@ -115,6 +137,8 @@ function StraumurCheckoutContainer({
     kortalan: <KortalanComponent key="kortalan" configuration={configuration} paymentMethods={paymentMethods} />,
     googlepay: <GooglePayComponent key="googlepay" configuration={configuration} paymentMethods={paymentMethods} />,
     applepay: <ApplePayComponent key="applepay" configuration={configuration} paymentMethods={paymentMethods} />,
+    alipay: <AlipayComponent key="alipay" configuration={configuration} paymentMethods={paymentMethods} />,
+    wechatpay: <WeChatPayComponent key="wechatpay" configuration={configuration} paymentMethods={paymentMethods} />,
   };
 
   const order = resolvePaymentMethodOrder(configuration.orderPaymentMethods);
@@ -128,6 +152,8 @@ function StraumurCheckoutContainer({
       hasGooglePay={hasGooglePay}
       hasApplePay={hasApplePay}
       hasKortalan={hasKortalan}
+      hasAlipay={hasAlipay}
+      hasWeChatPay={hasWeChatPay}
       hasStoredPaymentMethods={hasStoredPaymentMethods}
       onSubmitApiReady={onSubmitApiReady}
     >

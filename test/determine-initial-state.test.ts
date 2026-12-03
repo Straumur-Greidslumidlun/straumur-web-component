@@ -1,8 +1,45 @@
 import { describe, it, expect } from "vitest";
 import { determineInitialState } from "../src/features/straumur-checkout-container";
 
-// Args: (hasCard, hasGooglePay, hasApplePay, hasKortalan, storedCount, instantPayments, openDefaultPaymentMethod?)
+// Args: (hasCard, hasGooglePay, hasApplePay, hasKortalan, storedCount, instantPayments, openDefaultPaymentMethod?,
+//        { hasAlipay, hasWeChatPay }?)
 describe("determineInitialState", () => {
+  it("auto-selects Alipay when it is the only method", () => {
+    expect(determineInitialState(false, false, false, false, 0, undefined, undefined, { hasAlipay: true })).toEqual({
+      initialPaymentMethod: "alipay",
+      isSolePaymentMethod: true,
+    });
+  });
+
+  it("auto-selects WeChat Pay when it is the only method", () => {
+    expect(determineInitialState(false, false, false, false, 0, undefined, undefined, { hasWeChatPay: true })).toEqual({
+      initialPaymentMethod: "wechatpay",
+      isSolePaymentMethod: true,
+    });
+  });
+
+  it("does not count Alipay / WeChat Pay in instantPayments as standard options", () => {
+    // Hosted Checkout's layout: the card stays the sole (radio-less) form next to the one-click cards.
+    expect(
+      determineInitialState(true, false, false, false, 0, ["alipay", "wechatpay"], "card", {
+        hasAlipay: true,
+        hasWeChatPay: true,
+      })
+    ).toEqual({ initialPaymentMethod: "card", isSolePaymentMethod: true });
+  });
+
+  it("keeps the chooser when Alipay or WeChat Pay sits next to the card", () => {
+    // Without counting them, the card would be the "only" option and the chooser would collapse.
+    expect(determineInitialState(true, false, false, false, 0, undefined, undefined, { hasAlipay: true })).toEqual({
+      initialPaymentMethod: null,
+      isSolePaymentMethod: false,
+    });
+    expect(determineInitialState(true, false, false, false, 0, undefined, undefined, { hasWeChatPay: true })).toEqual({
+      initialPaymentMethod: null,
+      isSolePaymentMethod: false,
+    });
+  });
+
   it("returns no selection when there are zero payment methods", () => {
     expect(determineInitialState(false, false, false, false, 0, undefined)).toEqual({
       initialPaymentMethod: null,

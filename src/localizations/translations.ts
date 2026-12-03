@@ -16,6 +16,10 @@ export const translations = {
     "kortalan.payButton": "Continue to Kortalán",
     "kortalan.instantTitle": "Split your payment with Straumur Kortalán",
     "kortalan.brandButton": "Straumur Kortalán",
+    "alipay.title": "Alipay",
+    "alipay.payButton": "Continue to Alipay",
+    "wechatPay.title": "WeChat Pay",
+    "wechatPay.payButton": "Pay with WeChat Pay",
     "stored-cards.expiryDate": "Expiry date",
     "stored-cards.securityCode3Digits": "Security code",
     "stored-cards.securityCode3DigitsOptional": "Security code (optional)",
@@ -44,6 +48,7 @@ export const translations = {
       "We couldn't confirm your payment. Please check whether it went through before trying again.",
     "error.failedToSubmitRemoveStoredPaymentCard": "Failed to remove stored payment card",
     "error.failedToRemoveStoredPaymentCard": "Stored payment card was not removed",
+    "error.paymentExpired": "The payment expired. Please try again.",
   },
   "is-IS": {
     "cards.title": "Greiða með korti",
@@ -62,6 +67,10 @@ export const translations = {
     "kortalan.payButton": "Áfram í Kortalán",
     "kortalan.instantTitle": "Dreifðu greiðslu með Straumur Kortalán",
     "kortalan.brandButton": "Straumur Kortalán",
+    "alipay.title": "Alipay",
+    "alipay.payButton": "Áfram í Alipay",
+    "wechatPay.title": "WeChat Pay",
+    "wechatPay.payButton": "Greiða með WeChat Pay",
     "stored-cards.expiryDate": "Gildisdagur",
     "stored-cards.securityCode3Digits": "Öryggiskóði",
     "stored-cards.securityCode3DigitsOptional": "Öryggiskóði (valkvætt)",
@@ -90,6 +99,7 @@ export const translations = {
       "Ekki tókst að staðfesta greiðsluna. Athugaðu hvort hún hafi farið í gegn áður en þú reynir aftur.",
     "error.failedToSubmitRemoveStoredPaymentCard": "Mistókst að fjarlægja geymdan greiðslumáta",
     "error.failedToRemoveStoredPaymentCard": "Geymdur greiðslumáti var ekki fjarlægður",
+    "error.paymentExpired": "Greiðslan rann út á tíma. Vinsamlegast reyndu aftur.",
   },
 };
 

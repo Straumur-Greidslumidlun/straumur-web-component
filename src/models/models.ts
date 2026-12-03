@@ -29,11 +29,12 @@ type StraumurWebBaseConfiguration = {
   allowedPaymentMethods?: PaymentMethod[];
   /**
    * Top-to-bottom order of the payment-method options. Tokens: "card", "storedcard", "kortalan",
-   * "googlepay", "applepay", and "instantpayments" (the express row). A wallet listed in
+   * "googlepay", "applepay", "alipay", "wechatpay", and "instantpayments" (the express row). A wallet listed in
    * `instantPayments` renders only inside the "instantpayments" slot, never standalone, so its
    * standalone token here is effectively ignored. Kortalán listed in `instantPayments` keeps the
    * "kortalan" slot and renders there as its own card. Any available method you omit is appended in the
-   * default order. Defaults to ["instantpayments", "kortalan", "storedcard", "card", "googlepay", "applepay"].
+   * default order. Defaults to ["instantpayments", "kortalan", "storedcard", "card", "googlepay", "applepay",
+   * "alipay", "wechatpay"].
    */
   orderPaymentMethods?: PaymentMethodOrder[];
   /**
@@ -222,10 +223,13 @@ export type ResultMessage = { key: TranslationKey } | { text: string };
  * A payment method that can be placed in `instantPayments` to pay in one click, without a radio row.
  * The two wallets render as express buttons in the "instantpayments" row. Kortalán never joins that
  * row: it renders as its own card (a heading plus the branded button) in the "kortalan" slot of
- * `orderPaymentMethods`. Duplicates are ignored at runtime, so this is a plain array rather than a
+ * `orderPaymentMethods`. Alipay and WeChat Pay work the same way, each in its own slot. Duplicates are ignored at runtime, so this is a plain array rather than a
  * unique-tuple union.
  */
-export type InstantPaymentMethod = Extract<PaymentMethod, "googlepay" | "applepay" | "kortalan">;
+export type InstantPaymentMethod = Extract<
+  PaymentMethod,
+  "googlepay" | "applepay" | "kortalan" | "alipay" | "wechatpay"
+>;
 
 // this will be used for internal configuration of the checkout component
 export type StraumurCheckoutConfiguration = {

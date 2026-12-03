@@ -1,4 +1,4 @@
-export type PaymentMethod = "card" | "storedcard" | "googlepay" | "applepay" | "kortalan";
+export type PaymentMethod = "card" | "storedcard" | "googlepay" | "applepay" | "kortalan" | "alipay" | "wechatpay";
 
 /**
  * A slot in the rendered payment-method list: a standalone method, or "instantpayments" for the

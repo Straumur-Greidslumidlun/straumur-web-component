@@ -13,6 +13,10 @@ describe("resolvePaymentMethodOrder", () => {
     expect(DEFAULT_PAYMENT_METHOD_ORDER[1]).toBe("kortalan");
   });
 
+  it("puts Alipay and WeChat Pay after the card wallets", () => {
+    expect(DEFAULT_PAYMENT_METHOD_ORDER.slice(-2)).toEqual(["alipay", "wechatpay"]);
+  });
+
   it("honours the given order and appends omitted slots in the default order", () => {
     expect(resolvePaymentMethodOrder(["card", "googlepay"])).toEqual([
       "card",
@@ -21,6 +25,8 @@ describe("resolvePaymentMethodOrder", () => {
       "kortalan",
       "storedcard",
       "applepay",
+      "alipay",
+      "wechatpay",
     ]);
   });
 
@@ -32,6 +38,8 @@ describe("resolvePaymentMethodOrder", () => {
       "storedcard",
       "googlepay",
       "applepay",
+      "alipay",
+      "wechatpay",
     ]);
   });
 });

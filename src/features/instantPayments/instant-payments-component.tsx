@@ -14,7 +14,8 @@ interface InstantPaymentsComponentProps {
 
 // The methods that render in this express row. Used only to validate the configured tokens — the
 // render order follows the merchant's `instantPayments` array, not this list. "kortalan" is a valid
-// instantPayments token but never renders here: KortalanComponent shows it as its own card.
+// instantPayments token but never renders here: KortalanComponent shows it as its own card. The same
+// goes for "alipay" and "wechatpay" (AlipayComponent / WeChatPayComponent).
 const INSTANT_METHODS: InstantPaymentMethod[] = ["googlepay", "applepay"];
 
 function InstantPaymentsComponent({

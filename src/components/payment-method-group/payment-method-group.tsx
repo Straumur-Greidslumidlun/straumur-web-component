@@ -12,6 +12,8 @@ interface PaymentMethodGroupProps {
   hasGooglePay: boolean;
   hasApplePay: boolean;
   hasKortalan: boolean;
+  hasAlipay?: boolean;
+  hasWeChatPay?: boolean;
   hasStoredPaymentMethods: boolean;
   onSubmitApiReady?: (api: SubmitApi) => void;
 }
@@ -25,6 +27,8 @@ function PaymentMethodGroup({
   hasGooglePay,
   hasApplePay,
   hasKortalan,
+  hasAlipay,
+  hasWeChatPay,
   hasStoredPaymentMethods,
   onSubmitApiReady,
 }: PaymentMethodGroupProps): h.JSX.Element | null {
@@ -37,6 +41,8 @@ function PaymentMethodGroup({
       hasGooglePay={hasGooglePay}
       hasApplePay={hasApplePay}
       hasKortalan={hasKortalan}
+      hasAlipay={hasAlipay}
+      hasWeChatPay={hasWeChatPay}
       hasStoredPaymentMethods={hasStoredPaymentMethods}
       onSubmitApiReady={onSubmitApiReady}
     >
