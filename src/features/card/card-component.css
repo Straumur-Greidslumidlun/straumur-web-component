@@ -77,6 +77,16 @@
     box-shadow 0.2s ease-out;
 }
 
+.straumur__card-component__form--wrapper--input--text {
+  box-sizing: border-box;
+  width: 100%;
+  padding-right: var(--straumur__space-lg);
+}
+
+.straumur__card-component__form--wrapper--input--text:focus {
+  border: 1px solid var(--straumur__color-cosmos-blue-delta);
+}
+
 .straumur__card-component__form--wrapper--input:hover {
   border: 1px solid var(--straumur__color-cosmos-blue-delta);
 }

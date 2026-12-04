@@ -391,7 +391,12 @@ function StoredCardComponent({
           theme={resolvedTheme}
         />
       }
-      title={`•••• ${storedPaymentMethod.lastFour}`}
+      // SD-4102: a card stored with its cardholder name shows it beside the last four digits.
+      title={
+        storedPaymentMethod.holderName
+          ? `•••• ${storedPaymentMethod.lastFour} · ${storedPaymentMethod.holderName}`
+          : `•••• ${storedPaymentMethod.lastFour}`
+      }
       isActive={isActive}
       isSole={isSolePaymentMethod}
       logger={configuration.logger}

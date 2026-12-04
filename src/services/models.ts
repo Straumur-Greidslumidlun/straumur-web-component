@@ -55,7 +55,25 @@ export type StraumurCheckoutPaymentMethods = {
    * The payment methods.
    */
   paymentMethods: PaymentMethodsResponse;
+  /**
+   * Optional shopper fields (SD-4102) as the session resolved them, each with whether it is shown and required and
+   * what the merchant prefilled. Absent (an older backend, the internal advanced mode) means every field is hidden.
+   */
+  shopperFields?: ShopperFields;
 };
+
+export type ShopperFieldRequirement = "hidden" | "optional" | "required";
+
+export interface ShopperField {
+  requirement: ShopperFieldRequirement;
+  /** What the merchant sent: prefills the field, and the shopper can edit it. */
+  value?: string | null;
+}
+
+export interface ShopperFields {
+  /** The cardholder name: shown only in the card form, sent with the card payment. */
+  holderName?: ShopperField;
+}
 
 export interface PaymentMethodsResponse {
   /**
