@@ -16,9 +16,8 @@ interface WeChatPayComponentProps {
 const MOBILE_USER_AGENT = /Android|iPhone|iPad|iPod|Mobile/i;
 
 /**
- * Which WeChat Pay variant to submit. On a phone the shopper can't scan a QR shown on that same phone, so
- * prefer the redirect (wechatpayWeb); elsewhere show the QR code (wechatpayQR). Falls back to whichever
- * variant the merchant actually has.
+ * Which WeChat Pay variant to submit: the redirect (wechatpayWeb) on desktop, the in-place QR code
+ * (wechatpayQR) on mobile. Falls back to whichever variant the merchant actually has.
  */
 export function resolveWeChatPayType(
   availableTypes: readonly string[],
@@ -26,15 +25,16 @@ export function resolveWeChatPayType(
 ): AdyenActionType {
   const hasQr = availableTypes.includes("wechatpayQR");
   const hasWeb = availableTypes.includes("wechatpayWeb");
+  const isMobile = MOBILE_USER_AGENT.test(userAgent);
 
-  if (hasWeb && (MOBILE_USER_AGENT.test(userAgent) || !hasQr)) {
-    return "wechatpayWeb";
+  if (hasQr && (isMobile || !hasWeb)) {
+    return "wechatpayQR";
   }
 
-  return "wechatpayQR";
+  return hasWeb ? "wechatpayWeb" : "wechatpayQR";
 }
 
-/** WeChat Pay: QR code in place on desktop, redirect on mobile — both run by Adyen. */
+/** WeChat Pay: Adyen's redirect on desktop, its in-place QR code on mobile. */
 function WeChatPayComponent({ configuration, paymentMethods }: WeChatPayComponentProps): h.JSX.Element | null {
   const { i18n } = useI18n();
   const { activePaymentMethod, setActivePaymentMethod, isObscuredByThreeDS, isSolePaymentMethod, hasWeChatPay } =

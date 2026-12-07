@@ -148,15 +148,42 @@ describe("AlipayComponent / WeChatPayComponent", () => {
     await waitFor(() => expect(screen.getByTestId("active").textContent).toBe("alipay"));
   });
 
-  it("does not load Adyen until the shopper pays", () => {
+  it("mounts Adyen's element when the row renders but submits only on click", async () => {
+    // Adyen requests the checkoutAttemptId on mount and reads it on submit; mounting on click sent its
+    // "fetch-checkoutAttemptId-failed" placeholder to /payments.
     renderInGroup(<AlipayComponent configuration={baseConfig()} paymentMethods={alipayMethods} />, {
       hasAlipay: true,
       isSolePaymentMethod: true,
       initialValue: "alipay",
     });
 
-    expect(screen.getByText("Alipay")).toBeTruthy();
-    expect(A.cap.checkout).toHaveLength(0);
+    await waitFor(() => expect(A.cap.elements).toHaveLength(1));
+    expect(A.cap.checkout).toHaveLength(1);
+    expect(A.cap.elements[0].mount).toHaveBeenCalled();
+    expect(A.cap.elements[0].submit).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed Adyen initialization when the shopper pays", async () => {
+    const adyen = await import("@adyen/adyen-web");
+    vi.mocked(adyen.AdyenCheckout).mockRejectedValueOnce(new Error("init failed"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const onPaymentFailed = vi.fn();
+    renderInGroup(
+      <Fragment>
+        <AlipayComponent
+          configuration={baseConfig({ paymentFlow: makeFlow(), onPaymentFailed })}
+          paymentMethods={alipayMethods}
+        />
+        <Probe />
+      </Fragment>,
+      { hasAlipay: true, isSolePaymentMethod: true, initialValue: "alipay" }
+    );
+
+    fireEvent.click(screen.getByText("Continue to Alipay"));
+
+    await waitFor(() => expect(screen.getByTestId("error").textContent).toBe("error.failedToInitializePaymentMethods"));
+    expect(onPaymentFailed).toHaveBeenCalledWith({ resultCode: "Error" });
+    expect(screen.getByTestId("pip").textContent).toBe("false");
   });
 
   it("submits Alipay through Adyen's Redirect element", async () => {
@@ -173,12 +200,12 @@ describe("AlipayComponent / WeChatPayComponent", () => {
 
     fireEvent.click(screen.getByText("Continue to Alipay"));
 
-    await waitFor(() => expect(A.cap.elements).toHaveLength(1));
+    await waitFor(() => expect(A.cap.elements[0]?.submit).toHaveBeenCalled());
     const element = A.cap.elements[0];
+    expect(A.cap.elements).toHaveLength(1);
     expect(element.kind).toBe("Redirect");
     expect(element.config).toMatchObject({ type: "alipay", showPayButton: false });
     expect(element.mount).toHaveBeenCalled();
-    expect(element.submit).toHaveBeenCalled();
 
     // Adyen formats the data and calls onSubmit; we post it and hand the action back to Adyen.
     const actions = { resolve: vi.fn(), reject: vi.fn() };
@@ -190,7 +217,7 @@ describe("AlipayComponent / WeChatPayComponent", () => {
     });
   });
 
-  it("does not load Adyen when beforeSubmit refuses, and releases the lock", async () => {
+  it("does not submit when beforeSubmit refuses, and releases the lock", async () => {
     const flow = makeFlow({ beforeSubmit: vi.fn(async () => false) });
     renderInGroup(
       <Fragment>
@@ -204,7 +231,7 @@ describe("AlipayComponent / WeChatPayComponent", () => {
 
     await waitFor(() => expect(flow.beforeSubmit).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByTestId("pip").textContent).toBe("false"));
-    expect(A.cap.checkout).toHaveLength(0);
+    expect(A.cap.elements[0].submit).not.toHaveBeenCalled();
   });
 
   it("shows WeChat Pay's QR code in place and hides our button once it has loaded", async () => {
@@ -281,16 +308,16 @@ describe("resolveWeChatPayType", () => {
   const desktop = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
   const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148";
 
-  it("shows the QR code on desktop", () => {
-    expect(resolveWeChatPayType(["wechatpayQR", "wechatpayWeb"], desktop)).toBe("wechatpayQR");
+  it("redirects on desktop", () => {
+    expect(resolveWeChatPayType(["wechatpayQR", "wechatpayWeb"], desktop)).toBe("wechatpayWeb");
   });
 
-  it("redirects on mobile when the web variant is available", () => {
-    expect(resolveWeChatPayType(["wechatpayQR", "wechatpayWeb"], iphone)).toBe("wechatpayWeb");
+  it("shows the QR code on mobile", () => {
+    expect(resolveWeChatPayType(["wechatpayQR", "wechatpayWeb"], iphone)).toBe("wechatpayQR");
   });
 
   it("falls back to the variant the merchant has", () => {
-    expect(resolveWeChatPayType(["wechatpayQR"], iphone)).toBe("wechatpayQR");
-    expect(resolveWeChatPayType(["wechatpayWeb"], desktop)).toBe("wechatpayWeb");
+    expect(resolveWeChatPayType(["wechatpayQR"], desktop)).toBe("wechatpayQR");
+    expect(resolveWeChatPayType(["wechatpayWeb"], iphone)).toBe("wechatpayWeb");
   });
 });
