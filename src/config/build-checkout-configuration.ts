@@ -41,9 +41,16 @@ export function normalizeTheme(theme: Theme | ThemeConfiguration | undefined): {
   return { theme: theme ?? "light" };
 }
 
+// The only values that select a backend host (src/env.ts) and an Adyen environment. Anything else is a
+// misconfigured host page, and must not fall through to a default.
+export function isValidEnvironment(environment: unknown): environment is "test" | "live" {
+  return environment === "test" || environment === "live";
+}
+
 // the union only protects TypeScript consumers — IIFE consumers get no compile-time checking
 export function isValidAdvancedConfiguration(config: StraumurWebAdvancedConfiguration): boolean {
   return (
+    isValidEnvironment(config.environment) &&
     typeof config.clientKey === "string" &&
     config.clientKey.length > 0 &&
     typeof config.countryCode === "string" &&
@@ -78,7 +85,7 @@ function createLogger(
   locale: string
 ): Logger {
   try {
-    if (config.environment !== "test" && config.environment !== "live") {
+    if (!isValidEnvironment(config.environment)) {
       return NOOP_LOGGER;
     }
 
