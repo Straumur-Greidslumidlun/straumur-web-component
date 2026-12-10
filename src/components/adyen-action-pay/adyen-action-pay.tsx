@@ -43,7 +43,7 @@ const PAYMENT_EXPIRED = "Payment Expired";
 
 /**
  * Our pay button for a method whose whole flow is an Adyen action: Alipay (redirect), WeChat Pay on
- * desktop (redirect) and WeChat Pay on mobile (QR code). Adyen does the work — the element formats the /payments
+ * mobile (redirect) and WeChat Pay on desktop (QR code). Adyen does the work — the element formats the /payments
  * data, consumes the returned action (navigates, or renders the QR in this row and polls) and submits the
  * QR result through onAdditionalDetails. This component only gates the click and owns the styling.
  *

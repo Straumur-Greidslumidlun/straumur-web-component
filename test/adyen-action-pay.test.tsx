@@ -308,16 +308,16 @@ describe("resolveWeChatPayType", () => {
   const desktop = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
   const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148";
 
-  it("redirects on desktop", () => {
-    expect(resolveWeChatPayType(["wechatpayQR", "wechatpayWeb"], desktop)).toBe("wechatpayWeb");
+  it("shows the QR code on desktop", () => {
+    expect(resolveWeChatPayType(["wechatpayQR", "wechatpayWeb"], desktop)).toBe("wechatpayQR");
   });
 
-  it("shows the QR code on mobile", () => {
-    expect(resolveWeChatPayType(["wechatpayQR", "wechatpayWeb"], iphone)).toBe("wechatpayQR");
+  it("redirects to the WeChat app on mobile", () => {
+    expect(resolveWeChatPayType(["wechatpayQR", "wechatpayWeb"], iphone)).toBe("wechatpayWeb");
   });
 
   it("falls back to the variant the merchant has", () => {
-    expect(resolveWeChatPayType(["wechatpayQR"], desktop)).toBe("wechatpayQR");
-    expect(resolveWeChatPayType(["wechatpayWeb"], iphone)).toBe("wechatpayWeb");
+    expect(resolveWeChatPayType(["wechatpayQR"], iphone)).toBe("wechatpayQR");
+    expect(resolveWeChatPayType(["wechatpayWeb"], desktop)).toBe("wechatpayWeb");
   });
 });
