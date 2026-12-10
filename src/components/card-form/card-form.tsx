@@ -1,6 +1,6 @@
 import { Fragment, h } from "preact";
 import { LoadingIndicator } from "../shared/loading-indicator";
-import { useRef, useState, useEffect, StateUpdater, Dispatch } from "preact/hooks";
+import { useRef, useState, useEffect, useId, StateUpdater, Dispatch } from "preact/hooks";
 import { usePaymentMethodGroup } from "../payment-method-group/payment-method-group-context";
 import { AdyenCheckout, CustomCard, ICore } from "@adyen/adyen-web";
 import { useI18n } from "../../localizations/i18n-context";
@@ -43,6 +43,9 @@ type CardFormError = {
 
 type CardFormErrorField = keyof CardFormError;
 
+// The backend caps the cardholder name at 200 characters.
+const HOLDER_NAME_MAX_LENGTH = 200;
+
 function CardForm({ configuration, paymentMethods, onBrandHidden }: CardFormProps): h.JSX.Element | null {
   const cardElementRef = useRef<HTMLDivElement>(null);
   const adyenCheckoutRef = useRef<ICore>();
@@ -62,6 +65,16 @@ function CardForm({ configuration, paymentMethods, onBrandHidden }: CardFormProp
   // Brand Adyen detected from the number (independent of the dual-brand selection); drives the CVC hint.
   const [detectedBrand, setDetectedBrand] = useState<string | null>(null);
   const storePaymentMethodRef = useRef(false);
+  // SD-4102: the cardholder name is a plain field of ours, not an Adyen secure field (it is not card data).
+  const holderNameRequirement = paymentMethods.shopperFields?.holderName?.requirement ?? "hidden";
+  const isHolderNameShown = holderNameRequirement !== "hidden";
+  const isHolderNameRequired = holderNameRequirement === "required";
+  const holderNameInputId = useId();
+  const [holderName, setHolderName] = useState(paymentMethods.shopperFields?.holderName?.value ?? "");
+  const holderNameRef = useRef(holderName);
+  const [holderNameError, setHolderNameError] = useState(false);
+  // Validity of Adyen's secure fields alone, as its onChange last reported it.
+  const adyenValidRef = useRef(false);
   const [formErrors, setFormErrors] = useState<CardFormError>({
     encryptedCardNumber: { visible: false },
     encryptedExpiryDate: { visible: false },
@@ -90,7 +103,38 @@ function CardForm({ configuration, paymentMethods, onBrandHidden }: CardFormProp
   // Adyen's card iframes can't read our CSS, so the field colors are passed in per theme.
   const resolvedTheme = useResolvedTheme(configuration.theme);
 
+  const isHolderNameComplete = (value: string) => !isHolderNameRequired || value.trim() !== "";
+
+  // The card is ready to pay once Adyen's fields are valid and a required name is filled in. The host's
+  // onCardValidityChanged hears only when that flips.
+  function reportCardValidity(): void {
+    const isValid = adyenValidRef.current && isHolderNameComplete(holderNameRef.current);
+    setPayButtonDisabled(!isValid);
+    if (reportedValidityRef.current !== isValid) {
+      reportedValidityRef.current = isValid;
+      configuration.onCardValidityChanged?.(isValid, true);
+      configuration.logger.log("validation.cardValidityChanged", { paymentMethod: "card", isValid });
+    }
+  }
+
+  function handleHolderNameInput(event: h.JSX.TargetedEvent<HTMLInputElement, Event>) {
+    const value = event.currentTarget.value;
+    setHolderName(value);
+    holderNameRef.current = value;
+    if (isHolderNameComplete(value)) {
+      setHolderNameError(false);
+    }
+    reportCardValidity();
+  }
+
   async function handleSubmitClick(): Promise<void> {
+    // Every entry point (pay button, Enter, the host's submitCard) passes here, so a required name is checked
+    // before Adyen is asked to submit. The backend enforces it as well.
+    if (!isHolderNameComplete(holderNameRef.current)) {
+      setHolderNameError(true);
+      return;
+    }
+
     await submitCardWithGate(
       configuration.paymentFlow,
       () => customCardRef.current,
@@ -152,10 +196,17 @@ function CardForm({ configuration, paymentMethods, onBrandHidden }: CardFormProp
     setThreeDSecureActive,
     setPaymentInProgress,
     setPaymentProcessing,
-    enrichSubmitData: (data) => ({
-      ...data,
-      storePaymentMethod: storePaymentMethodRef.current,
-    }),
+    enrichSubmitData: (data) => {
+      const enriched = { ...data, storePaymentMethod: storePaymentMethodRef.current };
+      const name = holderNameRef.current.trim();
+
+      // Only a name the shopper could see and edit; one the merchant sent for a hidden field is added server-side.
+      if (!isHolderNameShown || name === "") {
+        return enriched;
+      }
+
+      return { ...enriched, paymentMethod: { ...enriched.paymentMethod, holderName: name } };
+    },
     paymentMethod: "card",
   });
 
@@ -315,13 +366,8 @@ function CardForm({ configuration, paymentMethods, onBrandHidden }: CardFormProp
       // a click in that gap fell into submit()'s showValidation() branch and silently did nothing (#56).
       // onChange fires on every field change, so the host is only told when validity actually flips.
       onChange: (state: { isValid?: boolean }) => {
-        const isValid = !!state.isValid;
-        setPayButtonDisabled(!isValid);
-        if (reportedValidityRef.current !== isValid) {
-          reportedValidityRef.current = isValid;
-          configuration.onCardValidityChanged?.(isValid, true);
-          configuration.logger.log("validation.cardValidityChanged", { paymentMethod: "card", isValid });
-        }
+        adyenValidRef.current = !!state.isValid;
+        reportCardValidity();
       },
     });
 
@@ -422,6 +468,38 @@ function CardForm({ configuration, paymentMethods, onBrandHidden }: CardFormProp
               </span>
             )}
           </div>
+          {isHolderNameShown && (
+            <div className="straumur__card-component__form--wrapper">
+              <label
+                htmlFor={holderNameInputId}
+                className={`${"straumur__card-component__form--wrapper--label"} ${
+                  holderNameError ? "straumur__card-component__form--wrapper--label--error" : ""
+                }`}
+              >
+                {isHolderNameRequired ? i18n.t("cards.holderName") : i18n.t("cards.holderNameOptional")}
+              </label>
+              <input
+                id={holderNameInputId}
+                type="text"
+                className={`${"straumur__card-component__form--wrapper--input"} ${"straumur__card-component__form--wrapper--input--text"} ${
+                  holderNameError ? "straumur__card-component__form--wrapper--input--error" : ""
+                }`}
+                autoComplete="cc-name"
+                spellcheck={false}
+                maxLength={HOLDER_NAME_MAX_LENGTH}
+                value={holderName}
+                required={isHolderNameRequired}
+                aria-invalid={holderNameError}
+                onInput={handleHolderNameInput}
+                onBlur={() => setHolderNameError(!isHolderNameComplete(holderNameRef.current))}
+              />
+              {holderNameError && (
+                <span className="straumur__card-component__form--wrapper--error" role="alert">
+                  {i18n.t("cards.holderNameRequired")}
+                </span>
+              )}
+            </div>
+          )}
           <div className="straumur__card-component__form--field-wrapper">
             <div className="straumur__card-component__form--wrapper">
               <label
