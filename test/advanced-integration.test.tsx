@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, waitFor } from "@testing-library/preact";
 import { advancedConfig, scheme } from "./helpers/fixtures";
 import { StraumurWebConfiguration } from "../src/models/models";
+import { sendLogBatch } from "../src/logging/log-transport";
 
 /**
  * Advanced-mode twin of docs-integration.test.tsx: drives the INTERNAL advanced configuration
@@ -210,4 +211,90 @@ describe("advanced mode: submitDetails (3DS redirect return)", () => {
     expect(A.cap.checkout.length).toBe(0);
     expect(await screen.findByText("Failed to initialize Straumur Web component")).toBeTruthy();
   });
+});
+
+// SD-3971: the bundle vendored into the production Hosted Checkout embeds the staging Checkout API
+// address next to the production one (src/env.ts). These tests pin down that a "live" advanced
+// configuration (what the production page passes) can never reach the staging host, and that a
+// misconfigured environment refuses to start rather than falling through to a default.
+describe("advanced mode: environment isolation", () => {
+  const PRODUCTION_LOGS_URL = "https://greidslugatt.straumur.is/api/v1/embeddedcheckout/component-logs";
+  const send = vi.mocked(sendLogBatch);
+
+  beforeEach(() => {
+    send.mockClear();
+  });
+
+  it("a live checkout makes no request of its own except diagnostics logs to the production host", async () => {
+    const onSubmit = vi.fn((_state, actions) => actions.resolve({ resultCode: "Authorised" }));
+    const onAdditionalDetails = vi.fn((_state, actions) => actions.resolve({ resultCode: "Authorised" }));
+    const checkout = construct(
+      advancedConfig({
+        environment: "live",
+        clientKey: "ck-live",
+        checkoutReference: "UC-LIVE-1",
+        paymentMethods: { paymentMethods: [scheme(["visa", "mc"])] },
+        locale: "en",
+        onSubmit,
+        onAdditionalDetails,
+      })
+    );
+
+    await checkout.mount("#component-container");
+    const adyenConfig = await captureCheckout("ck-live");
+    await adyenConfig.onSubmit(
+      { data: { paymentMethod: { type: "scheme" } } },
+      {},
+      { resolve: vi.fn(), reject: vi.fn() }
+    );
+    await adyenConfig.onAdditionalDetails({ data: { details: {} } }, {}, { resolve: vi.fn(), reject: vi.fn() });
+    checkout.destroy();
+
+    // Payment and details went to the host page's own handlers, which post same-origin.
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onAdditionalDetails).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(adyenConfig.environment).toBe("live");
+    expect(send).toHaveBeenCalled();
+    expect(send.mock.calls.map((x) => x[0])).toEqual(send.mock.calls.map(() => PRODUCTION_LOGS_URL));
+  });
+
+  it("a live redirect return makes no request of its own except diagnostics logs to the production host", async () => {
+    const onAdditionalDetails = vi.fn((_state, actions) => actions.resolve({ resultCode: "Authorised" }));
+    const checkout = construct(
+      advancedConfig({ environment: "live", checkoutReference: "UC-LIVE-2", onAdditionalDetails })
+    );
+
+    await checkout.submitDetails("redirect-blob", "pcr-live", "#component-container");
+    checkout.destroy();
+
+    expect(onAdditionalDetails).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalled();
+    expect(send.mock.calls.map((x) => x[0])).toEqual(send.mock.calls.map(() => PRODUCTION_LOGS_URL));
+  });
+
+  it.each([["staging"], [""], ["LIVE"], [undefined]])(
+    "refuses to start with environment %j: failure screen, no Adyen, no request, no logs",
+    async (environment) => {
+      const clientKey = `ck-bad-env-${String(environment)}`;
+      const checkout = construct(
+        advancedConfig({
+          environment: environment as never,
+          clientKey,
+          checkoutReference: "UC-BAD-ENV",
+          paymentMethods: { paymentMethods: [scheme(["visa", "mc"])] },
+          locale: "en",
+        })
+      );
+
+      await checkout.mount("#component-container");
+
+      expect(await screen.findByText("Failed to initialize Straumur Web component")).toBeTruthy();
+      checkout.destroy();
+      expect(A.cap.checkout.some((x: any) => x.clientKey === clientKey)).toBe(false);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
+    }
+  );
 });
