@@ -25,8 +25,7 @@ jobs:
     # and any manual or test run of this workflow go to staging (assets.staging.straumur.is).
     # Each environment holds its own AWS role, bucket and base URL, and each role trusts only its
     # environment (the OIDC `sub`).
-    # TEMP (SD-3134 production test): the test push publishes to production. Revert with the push trigger.
-    environment: ${{ (github.event.workflow_run.event == 'release' || github.event_name == 'push') && 'production' || 'staging' }}
+    environment: ${{ github.event.workflow_run.event == 'release' && 'production' || 'staging' }}
 
     # Only after a successful npm publish, from a Release or a pre-release.
     if: >-
