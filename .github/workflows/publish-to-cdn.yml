@@ -7,11 +7,6 @@ on:
 
   workflow_dispatch:
 
-  # TEMP (SD-3134 testing): workflow_dispatch only works once this file is on the default branch,
-  # so pushes to this branch run it instead. Remove before merging.
-  push:
-    branches: [feat/cdn-deploy-versioned-only]
-
 permissions:
   contents: write # add the CDN snippet + SRI hash to the GitHub Release
   id-token: write # mint the OIDC token AWS exchanges for short-lived creds
@@ -22,7 +17,7 @@ jobs:
 
     # Mirrors the npm publish: a GitHub Release (npm `latest`) goes to production
     # (assets.straumur.is); a manual pre-release (npm `next`, the npm workflow's workflow_dispatch)
-    # and any manual or test run of this workflow go to staging (assets.staging.straumur.is).
+    # and a manual run of this workflow go to staging (assets.staging.straumur.is).
     # Each environment holds its own AWS role, bucket and base URL, and each role trusts only its
     # environment (the OIDC `sub`).
     environment: ${{ github.event.workflow_run.event == 'release' && 'production' || 'staging' }}
@@ -30,7 +25,6 @@ jobs:
     # Only after a successful npm publish, from a Release or a pre-release.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'push' ||
       (github.event.workflow_run.conclusion == 'success' &&
        (github.event.workflow_run.event == 'release' ||
         github.event.workflow_run.event == 'workflow_dispatch'))

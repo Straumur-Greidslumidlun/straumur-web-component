@@ -101,7 +101,7 @@ the GitHub Release, including a block for the docs. Paste that block into the ve
 `kvika/straumur-documentation` as its "Installing" section. The hash only exists after the CDN publish, so that docs
 step always comes last.
 
-The npm package is also available from public CDNs such as `https://unpkg.com/straumur-web-component@2.0.0`
+The npm package is also available from public CDNs such as `https://unpkg.com/straumur-web-component@2.0.2`
 (always pin the exact version), which is handy for quick prototypes but is not covered by Straumur's
 availability guarantees.
 
