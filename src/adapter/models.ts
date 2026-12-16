@@ -1,3 +1,5 @@
+import type { ShopperAddress } from "../models/models";
+
 export interface IGetPaymentMethodsBody {
   sessionId: string;
 }
@@ -17,6 +19,13 @@ export interface ICreatePaymentBody {
     checkoutAttemptId?: string;
   };
   browserInfo?: BrowserInfo;
+  // Shopper details asked for in a wallet sheet (SD-4052), with Adyen's names: Straumur forwards them to Adyen.
+  // They never change the amount, which always comes from the session.
+  shopperEmail?: string;
+  telephoneNumber?: string;
+  shopperName?: { firstName: string; lastName: string };
+  billingAddress?: ShopperAddress;
+  deliveryAddress?: ShopperAddress;
 }
 
 interface BrowserInfo {

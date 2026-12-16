@@ -145,6 +145,8 @@ export function buildCheckoutConfiguration(publicConfig: StraumurWebConfiguratio
     googlePayButtonTheme: themeConfig.googlePayButtonTheme,
     applePayButtonTheme: themeConfig.applePayButtonTheme,
     logger: createLogger(config, isSession, themeConfig.theme, locale),
+    // Hosted Checkout (advanced mode) never asks the wallets for shopper details.
+    shopperDetails: isSession ? config.shopperDetails : undefined,
   };
 
   if (isSession) {

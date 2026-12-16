@@ -1,4 +1,4 @@
-import { ResultCode, ResultMessage, StraumurCheckoutConfiguration } from "../../models/models";
+import { ResultCode, ResultMessage, ShopperDetails, StraumurCheckoutConfiguration } from "../../models/models";
 
 // Merchant callbacks follow Adyen Web 6 semantics: these resultCodes are failures.
 export const FAILED_RESULT_CODES: readonly ResultCode[] = ["Refused", "Cancelled", "Error"];
@@ -16,6 +16,8 @@ export interface DispatchFinalResultDeps {
   failureMessage?: string;
   /** The method that was paid with, for the diagnostics log (unknown on a redirect return). */
   paymentMethod?: string;
+  /** Wallet express checkout: what the shopper confirmed in the sheet; only reaches onPaymentCompleted. */
+  shopperDetails?: ShopperDetails;
 }
 
 /**
@@ -28,7 +30,7 @@ export interface DispatchFinalResultDeps {
  * (including Pending/Received/PresentToShopper) → onPaymentCompleted.
  */
 export function dispatchFinalResult(resultCode: ResultCode, deps: DispatchFinalResultDeps): void {
-  const { configuration, handleSuccess, handleError, failureMessage, paymentMethod } = deps;
+  const { configuration, handleSuccess, handleError, failureMessage, paymentMethod, shopperDetails } = deps;
   let screen: "success" | "pending" | "failure";
 
   if (resultCode === "Authorised") {
@@ -53,7 +55,7 @@ export function dispatchFinalResult(resultCode: ResultCode, deps: DispatchFinalR
     if (failed) {
       configuration.onPaymentFailed?.({ resultCode });
     } else {
-      configuration.onPaymentCompleted?.({ resultCode });
+      configuration.onPaymentCompleted?.({ resultCode, ...(shopperDetails && { shopperDetails }) });
     }
   } catch (error) {
     hostCallbackThrew = true;
