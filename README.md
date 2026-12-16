@@ -59,12 +59,18 @@ checkout.mount("#component-container");
 
 ### Using the CDN / script tag (no bundler)
 
-The package also ships an IIFE build that exposes a global `StraumurWeb`. Pin the exact version in
-production, so a new release can't change the widget under you:
+The package also ships a self-contained IIFE build that exposes a global `StraumurWeb`. It is
+published to Straumur's CDN on every GitHub Release, under an immutable, version-pinned path. There
+is deliberately no `latest/` alias: a breaking release must never reach a merchant page without the
+merchant changing the URL.
 
 ```html
 <div id="component-container"></div>
-<script src="https://unpkg.com/straumur-web-component@2.0.2"></script>
+<script
+  src="https://assets.straumur.is/libs/straumur-web-component/<version>/index.js"
+  integrity="sha384-..."
+  crossorigin="anonymous"
+></script>
 <script>
   const checkout = new StraumurWeb.StraumurCheckout({
     environment: "test",
@@ -73,6 +79,26 @@ production, so a new release can't change the widget under you:
   checkout.mount("#component-container");
 </script>
 ```
+
+The ESM build is for bundlers only (install from npm): it imports `preact` and `@adyen/adyen-web` as
+bare module names, so it is not published to the CDN.
+
+The exact versioned URL and the matching [Subresource Integrity](https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity)
+(`integrity`) hash for each version are in the [Straumur release notes](https://docs.straumur.is/release-notes)
+and the version's [GitHub Release](https://github.com/Straumur-Greidslumidlun/straumur-web-component/releases),
+as a ready-to-copy script tag. Always include the SRI hash in production.
+
+**Maintainers:** the "Publish Package to CDN" workflow runs after a successful npm publish from a GitHub Release (npm
+`latest`) and uploads that version to `assets.straumur.is`. Pre-releases (npm `next`) are not put on the CDN. The
+`production` GitHub environment holds the `AWS_ROLE_ARN` and `CDN_S3_BUCKET` secrets and the `AWS_REGION` and
+`CDN_BASE_URL` variables. The workflow computes the hash from the uploaded file and adds a "Straumur CDN" section to the
+GitHub Release, including a block for the docs. Paste that block into the version's release note in
+`kvika/straumur-documentation` as its "Installing" section. The hash only exists after the CDN publish, so that docs
+step always comes last.
+
+The npm package is also available from public CDNs such as `https://unpkg.com/straumur-web-component@2.0.2`
+(always pin the exact version), which is handy for quick prototypes but is not covered by Straumur's
+availability guarantees.
 
 ## Configuration
 
