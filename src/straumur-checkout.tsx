@@ -21,7 +21,15 @@ import { buildCheckoutConfiguration, normalizeTheme } from "./config/build-check
 // Captured by the payment flow at construction; changing them later would load one session and pay
 // into another.
 // The logger is created once per instance too: replacing it would drop its queue and listeners.
-const FIXED_CONFIG_KEYS = ["sessionId", "environment", "countryCode", "mode", "paymentFlow", "logger"] as const;
+const FIXED_CONFIG_KEYS = [
+  "sessionId",
+  "environment",
+  "countryCode",
+  "mode",
+  "paymentFlow",
+  "logger",
+  "shopperDetails",
+] as const;
 
 // Method types only (never ids or tokens), plus "storedcard" when the shopper has saved cards.
 function describePaymentMethods(response: SuccessResponse): { count: number; methods: string } {

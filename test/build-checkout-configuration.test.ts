@@ -119,4 +119,21 @@ describe("buildCheckoutConfiguration", () => {
 
     expect(configuration.onApplePayValidateMerchant).toBe(onApplePayValidateMerchant);
   });
+
+  it("passes shopperDetails through in session mode", () => {
+    const shopperDetails = { wallets: { email: "required", shippingAddress: "optional" } } as const;
+
+    const { configuration } = buildCheckoutConfiguration({ sessionId: "s1", environment: "test", shopperDetails });
+
+    expect(configuration.shopperDetails).toEqual(shopperDetails);
+  });
+
+  it("drops shopperDetails in advanced mode: Hosted Checkout never asks the wallets for them", () => {
+    const config = { ...advancedConfig(), shopperDetails: { wallets: { email: "required" } } };
+
+    const { configuration } = buildCheckoutConfiguration(asPublic(config));
+
+    expect(configuration.mode).toBe("advanced");
+    expect(configuration.shopperDetails).toBeUndefined();
+  });
 });

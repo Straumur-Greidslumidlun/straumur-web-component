@@ -9,7 +9,7 @@ import {
   ICore,
 } from "@adyen/adyen-web";
 import { usePaymentMethodGroup } from "../payment-method-group/payment-method-group-context";
-import { ResolvedTheme, StraumurCheckoutConfiguration } from "../../models/models";
+import { AdvancedSubmitState, ResolvedTheme, ShopperDetails, StraumurCheckoutConfiguration } from "../../models/models";
 import { SuccessResponse } from "../../services/models";
 import LoaderIcon from "../../assets/icons/loader";
 import { AdyenPaymentHandlers, createAdyenErrorHandler, createAdyenPaymentHandlers } from "./create-adyen-handlers";
@@ -20,6 +20,14 @@ import "./wallet-button.css";
 import { ProcessingOverlay } from "./processing-overlay";
 import { createApplePayMerchantValidation } from "./apple-pay-merchant-validation";
 import { resolveApplePayButtonColor, resolveGooglePayButtonColor } from "../../utils/wallet-button-theme";
+import {
+  applePayContactFields,
+  googlePayDataRequirements,
+  readApplePayShopperDetails,
+  readGooglePayShopperDetails,
+  walletShopperFields,
+  WalletShopperField,
+} from "./wallet-shopper-details";
 
 export type WalletMethod = "applepay" | "googlepay";
 
@@ -44,6 +52,10 @@ interface WalletContext {
   resolvedTheme: ResolvedTheme;
   /** Synchronous lock read: the onClick gate refuses to open the sheet while a payment runs. */
   isPaymentLocked: () => boolean;
+  /** Shopper details the merchant asked the sheet for (`shopperDetails.wallets`); empty = ask nothing (the default). */
+  collectShopperDetails: WalletShopperField[];
+  /** Receives what the shopper provided in the sheet, before the payment is submitted. */
+  onShopperDetails: (details: ShopperDetails | undefined) => void;
 }
 
 interface WalletDescriptor {
@@ -58,18 +70,38 @@ const WALLETS: Record<WalletMethod, WalletDescriptor> = {
     loadingClassName: "straumur__apple-pay-button__loading",
     createElement(
       core,
-      { configuration, paymentMethods, walletConfig, handleOnSubmit, resolvedTheme, isPaymentLocked }
+      {
+        configuration,
+        paymentMethods,
+        walletConfig,
+        handleOnSubmit,
+        resolvedTheme,
+        isPaymentLocked,
+        collectShopperDetails,
+        onShopperDetails,
+      }
     ) {
       const applePayConfiguration: ApplePayConfiguration = {
         amount: {
           value: paymentMethods.minorUnitsAmount,
           currency: paymentMethods.currency,
         },
+        // The amount is fixed by the session: never "pending", never express (no shipping-change callbacks).
+        isExpress: false,
+        totalPriceStatus: "final",
         environment: configuration.environment,
         onSubmit: handleOnSubmit,
         onClick: createBeforeSubmitClickHandler(configuration.paymentFlow, isPaymentLocked, {
           logger: configuration.logger,
           paymentMethod: "applepay",
+        }),
+        ...(collectShopperDetails.length > 0 && {
+          ...applePayContactFields(collectShopperDetails),
+          // Runs before onSubmit: keep what the shopper confirmed so it goes with the payment.
+          onAuthorized: ({ authorizedEvent }, actions) => {
+            onShopperDetails(readApplePayShopperDetails(authorizedEvent, collectShopperDetails));
+            actions.resolve();
+          },
         }),
         // Follows the widget theme (light → white-outline, dark → black); overridable via applePayButtonTheme.
         buttonColor: resolveApplePayButtonColor(resolvedTheme, configuration.applePayButtonTheme),
@@ -96,13 +128,25 @@ const WALLETS: Record<WalletMethod, WalletDescriptor> = {
     loadingClassName: "straumur__google-pay-button__loading",
     createElement(
       core,
-      { configuration, paymentMethods, walletConfig, handleOnSubmit, resolvedTheme, isPaymentLocked }
+      {
+        configuration,
+        paymentMethods,
+        walletConfig,
+        handleOnSubmit,
+        resolvedTheme,
+        isPaymentLocked,
+        collectShopperDetails,
+        onShopperDetails,
+      }
     ) {
       const googlePayConfiguration: GooglePayConfiguration = {
         amount: {
           value: paymentMethods.minorUnitsAmount,
           currency: paymentMethods.currency,
         },
+        // The amount is fixed by the session: never estimated, never express (no paymentDataCallbacks).
+        isExpress: false,
+        totalPriceStatus: "FINAL",
         challengeWindowSize: "05",
         countryCode: configuration.countryCode,
         environment: configuration.environment,
@@ -110,6 +154,14 @@ const WALLETS: Record<WalletMethod, WalletDescriptor> = {
         onClick: createBeforeSubmitClickHandler(configuration.paymentFlow, isPaymentLocked, {
           logger: configuration.logger,
           paymentMethod: "googlepay",
+        }),
+        ...(collectShopperDetails.length > 0 && {
+          ...googlePayDataRequirements(collectShopperDetails),
+          // Runs before onSubmit: keep what the shopper confirmed so it goes with the payment.
+          onAuthorized: ({ authorizedEvent }, actions) => {
+            onShopperDetails(readGooglePayShopperDetails(authorizedEvent, collectShopperDetails));
+            actions.resolve();
+          },
         }),
         // Follows the widget theme (light → white, dark → black); overridable via googlePayButtonTheme.
         buttonColor: resolveGooglePayButtonColor(resolvedTheme, configuration.googlePayButtonTheme),
@@ -147,6 +199,10 @@ function WalletButton({
   const walletRef = useRef<WalletElement>();
   // See card-form: a superseded init discards itself so overlapping inits never mount two buttons.
   const initGenerationRef = useRef(0);
+  // Empty in advanced mode: Hosted Checkout never asks the wallets for shopper details.
+  const collectShopperDetails = walletShopperFields(configuration.shopperDetails?.wallets);
+  // What the shopper provided in the sheet for the current attempt (set in onAuthorized, right before onSubmit).
+  const shopperDetailsRef = useRef<ShopperDetails>();
   const {
     isPaymentMethodInitialized,
     updatePaymentMethodInitialization,
@@ -182,6 +238,15 @@ function WalletButton({
         setActivePaymentMethod(method);
       }
     },
+    ...(collectShopperDetails.length > 0 && {
+      // Only what was asked for, in Adyen's names: Adyen Web's own billingAddress/deliveryAddress are replaced by
+      // ours (it fills house numbers and names differently for each wallet).
+      enrichSubmitData: ({ billingAddress: _billing, deliveryAddress: _delivery, ...data }) => ({
+        ...(data as AdvancedSubmitState["data"]),
+        ...shopperDetailsRef.current,
+      }),
+      getShopperDetails: () => shopperDetailsRef.current,
+    }),
     paymentMethod: method,
   });
 
@@ -274,6 +339,10 @@ function WalletButton({
       handleOnSubmit,
       resolvedTheme,
       isPaymentLocked,
+      collectShopperDetails,
+      onShopperDetails: (details) => {
+        shopperDetailsRef.current = details;
+      },
     });
 
     walletRef.current = element;
