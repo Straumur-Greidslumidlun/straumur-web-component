@@ -92,8 +92,8 @@ as a ready-to-copy script tag. Always include the SRI hash in production.
 `latest`) and uploads that version to `assets.straumur.is`. Pre-releases (npm `next`) are not put on the CDN. The
 `production` GitHub environment holds the `AWS_ROLE_ARN` and `CDN_S3_BUCKET` secrets and the `AWS_REGION` and
 `CDN_BASE_URL` variables. The workflow computes the hash from the uploaded file and adds a "Straumur CDN" section to the
-GitHub Release, including a block for the docs. Paste that block into the version's release note in
-`kvika/straumur-documentation` as its "Installing" section. The hash only exists after the CDN publish, so that docs
+GitHub Release, including a block for the docs. Paste that block into the version's docs release note as
+its "Installing" section. The hash only exists after the CDN publish, so that docs
 step always comes last.
 
 The npm package is also available from public CDNs such as `https://unpkg.com/straumur-web-component@2.0.2`

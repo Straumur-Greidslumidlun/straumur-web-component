@@ -213,7 +213,7 @@ describe("advanced mode: submitDetails (3DS redirect return)", () => {
   });
 });
 
-// SD-3971: the bundle vendored into the production Hosted Checkout embeds the staging Checkout API
+// The bundle vendored into the production Hosted Checkout embeds the staging Checkout API
 // address next to the production one (src/env.ts). These tests pin down that a "live" advanced
 // configuration (what the production page passes) can never reach the staging host, and that a
 // misconfigured environment refuses to start rather than falling through to a default.

@@ -84,7 +84,7 @@ jobs:
 
       # The SRI hash only exists once this exact file is built, so it is published from here: into the
       # run summary and into the GitHub Release, whose "For the docs" block is pasted into the
-      # release note in kvika/straumur-documentation (its "Installing" section).
+      # docs release note (its "Installing" section).
       - name: Generate SRI hash and CDN snippet
         env:
           VERSION: ${{ steps.pkg.outputs.version }}
