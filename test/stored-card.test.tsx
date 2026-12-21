@@ -60,7 +60,7 @@ function Probe() {
   return <span data-testid="error">{messageText(error)}</span>;
 }
 
-async function setup(config = baseConfig()) {
+async function setup(config = baseConfig(), methods = paymentMethods) {
   render(
     <I18nProvider i18nService={new I18nService("en-US")}>
       <PaymentMethodGroupContext
@@ -73,7 +73,7 @@ async function setup(config = baseConfig()) {
         hasStoredPaymentMethods={true}
       >
         <Probe />
-        <StoredCardContainerComponent configuration={config} paymentMethods={paymentMethods} />
+        <StoredCardContainerComponent configuration={config} paymentMethods={methods} />
       </PaymentMethodGroupContext>
     </I18nProvider>
   );
@@ -116,6 +116,26 @@ describe("Stored card submit button visibility", () => {
   it("hides the internal submit button when hideSubmitButton is true", async () => {
     await setup(baseConfig({ hideSubmitButton: true }));
     expect(screen.queryByText(paymentMethods.formattedAmount)).toBeNull();
+  });
+});
+
+describe("Stored card cardholder name", () => {
+  it("shows the name the card was stored with beside its last four digits", async () => {
+    await setup(
+      baseConfig(),
+      makePaymentMethods({
+        paymentMethods: { paymentMethods: [], storedPaymentMethods: [storedCard({ holderName: "Jon Jonsson" })] },
+      })
+    );
+
+    expect(screen.getByText("•••• 1234 · Jon Jonsson")).toBeTruthy();
+  });
+
+  it("shows only the last four digits for a card stored without a name", async () => {
+    await setup();
+
+    expect(screen.getByText("•••• 1234")).toBeTruthy();
+    expect(screen.queryByText(/·/)).toBeNull();
   });
 });
 
