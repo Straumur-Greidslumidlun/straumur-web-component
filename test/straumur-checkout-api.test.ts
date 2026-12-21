@@ -465,4 +465,19 @@ describe("StraumurCheckout updateConfig public options", () => {
     expect((checkout as any).configuration.environment).toBe("test");
     warn.mockRestore();
   });
+
+  it("keeps the shopperDetails it was constructed with", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const shopperDetails = { wallets: { email: "required" } } as const;
+    const checkout = new StraumurCheckout({ sessionId: "s1", environment: "test", locale: "en", shopperDetails });
+    await checkout.mount("#root");
+
+    checkout.updateConfig({ shopperDetails: { wallets: { email: "hidden" } } } as any);
+
+    expect(warn).toHaveBeenCalledWith(
+      '[StraumurCheckout] updateConfig: "shopperDetails" cannot change after construction; ignored.'
+    );
+    expect((checkout as any).configuration.shopperDetails).toEqual(shopperDetails);
+    warn.mockRestore();
+  });
 });

@@ -104,6 +104,32 @@ export type ThemeConfiguration = {
 // the public configuration (session mode): the component loads everything itself from the Straumur API using the sessionId
 export type StraumurWebConfiguration = StraumurWebBaseConfiguration & {
   sessionId: string;
+  /**
+   * Shopper details to ask for during the payment. Only `wallets` (Apple Pay / Google Pay) for now: their sheets
+   * ask for what is set here. The details go to Straumur with the payment, come back to you in
+   * `onPaymentCompleted` and in the Authorization webhook (`additionalData.shopperDetails`). Asking for them never
+   * changes the amount: it is fixed when the session is created. Set at construction only.
+   */
+  shopperDetails?: ShopperDetailsConfiguration;
+};
+
+/**
+ * "hidden": not asked (the default). "optional" / "required": asked. A wallet sheet has no optional fields, so
+ * for wallets both mean the shopper must provide it to pay.
+ */
+export type ShopperDetailRequirement = "hidden" | "optional" | "required";
+
+export type WalletShopperDetailsConfiguration = {
+  email?: ShopperDetailRequirement;
+  phoneNumber?: ShopperDetailRequirement;
+  /** Includes the name on the billing address, sent as `shopperName`. */
+  billingAddress?: ShopperDetailRequirement;
+  /** Includes the recipient's name. */
+  shippingAddress?: ShopperDetailRequirement;
+};
+
+export type ShopperDetailsConfiguration = {
+  wallets?: WalletShopperDetailsConfiguration;
 };
 
 // INTERNAL — advanced mode: the host page provides the payment methods and controls all network calls
@@ -162,6 +188,36 @@ export function toResultCode(value: string | undefined): ResultCode {
 
 export type PaymentCompletedData = {
   resultCode: ResultCode;
+  /**
+   * What the shopper provided in the Apple Pay / Google Pay sheet, for the details asked for in
+   * `shopperDetails.wallets`. Absent when nothing was asked for or for other payment methods.
+   */
+  shopperDetails?: ShopperDetails;
+};
+
+/** An address, with Adyen's field names (as sent to the payment and returned in the webhook). */
+export type ShopperAddress = {
+  /** The address lines, joined with ", ". */
+  street?: string;
+  city?: string;
+  postalCode?: string;
+  stateOrProvince?: string;
+  /** ISO 3166-1 alpha-2 country code, e.g. "IS". */
+  country?: string;
+  /** Shipping address only: the recipient. */
+  firstName?: string;
+  lastName?: string;
+};
+
+/** Shopper details from a wallet sheet, with Adyen's field names. Only what was asked for and provided. */
+export type ShopperDetails = {
+  shopperEmail?: string;
+  telephoneNumber?: string;
+  /** The name on the billing address. */
+  shopperName?: { firstName: string; lastName: string };
+  billingAddress?: ShopperAddress;
+  /** The shipping address. */
+  deliveryAddress?: ShopperAddress;
 };
 
 export type PaymentFailedData = {
@@ -251,6 +307,8 @@ export type StraumurCheckoutConfiguration = {
   applePayButtonTheme?: ApplePayButtonTheme;
   /** Created once per instance; updateConfig/setLanguage carry the same logger into the new configuration. */
   logger: Logger;
+  /** Session mode only (Hosted Checkout never asks wallets for shopper details). Fixed for the instance. */
+  shopperDetails?: ShopperDetailsConfiguration;
 };
 
 /**

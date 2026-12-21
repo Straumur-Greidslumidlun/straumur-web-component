@@ -14,6 +14,7 @@ import {
   AdvancedSubmitState,
   ResultCode,
   ResultMessage,
+  ShopperDetails,
   StraumurCheckoutConfiguration,
   toResultCode,
 } from "../../models/models";
@@ -36,6 +37,8 @@ export interface AdyenPaymentHandlersOptions {
    */
   setPaymentProcessing?: (value: boolean) => void;
   enrichSubmitData?: (data: SubmitData["data"]) => AdvancedSubmitState["data"];
+  /** Wallet express checkout: the details the shopper confirmed, passed to the merchant's onPaymentCompleted. */
+  getShopperDetails?: () => ShopperDetails | undefined;
   onSubmitStart?: () => void;
   /** The method these handlers pay with, as logged (e.g. "card", "storedcard", "googlepay"). */
   paymentMethod: string;
@@ -63,6 +66,7 @@ export function createAdyenPaymentHandlers(options: AdyenPaymentHandlersOptions)
     setPaymentInProgress,
     setPaymentProcessing,
     enrichSubmitData,
+    getShopperDetails,
     onSubmitStart,
     paymentMethod,
   } = options;
@@ -93,6 +97,7 @@ export function createAdyenPaymentHandlers(options: AdyenPaymentHandlersOptions)
       handleError: (message) => handleError(thrownFailure ?? message),
       failureMessage,
       paymentMethod,
+      shopperDetails: getShopperDetails?.(),
     });
   }
 
